@@ -47,7 +47,7 @@ def test_resonator_properties(cls):
     assert r.Q_reduced == pytest.approx(sqrt(100 - 0.25))
     assert r.decay_rate == r.alpha
     with pytest.raises(FrozenInstanceError):
-        r.Q = 3 # type: ignore[misc]
+        r.Q = 3
 
 
 def test_resonators_of_different_type_are_not_equal():
@@ -509,10 +509,22 @@ T_AXIS = np.arange(-100, 1001) * 1e-11 # s, including t = 0 exactly
 OTHER_PLANE = {LongitudinalResonator: TransverseResonator, TransverseResonator: LongitudinalResonator}
 
 HELPERS = [
-    pytest.param(get_longitudinal_impedance_from_resonators, LongitudinalResonator, 'get_impedance', F_AXIS, id='longitudinal-impedance'),
-    pytest.param(get_transverse_impedance_from_resonators, TransverseResonator, 'get_impedance', F_AXIS, id='transverse-impedance'),
-    pytest.param(get_longitudinal_wake_from_resonators, LongitudinalResonator, 'get_wake_function', T_AXIS, id='longitudinal-wake'),
-    pytest.param(get_transverse_wake_from_resonators, TransverseResonator, 'get_wake_function', T_AXIS, id='transverse-wake'),
+    pytest.param(
+        get_longitudinal_impedance_from_resonators, LongitudinalResonator, 'get_impedance', F_AXIS,
+        id='longitudinal-impedance'
+    ),
+    pytest.param(
+        get_transverse_impedance_from_resonators, TransverseResonator, 'get_impedance', F_AXIS,
+        id='transverse-impedance'
+    ),
+    pytest.param(
+        get_longitudinal_wake_from_resonators, LongitudinalResonator, 'get_wake_function', T_AXIS,
+        id='longitudinal-wake'
+    ),
+    pytest.param(
+        get_transverse_wake_from_resonators, TransverseResonator, 'get_wake_function', T_AXIS,
+        id='transverse-wake'
+    ),
 ]
 CONTAINERS = [
     pytest.param(list, id='list'),
@@ -660,9 +672,15 @@ def test_resonator_sum_rejects_non_resonators(helper, cls, method, x, make):
 
 
 @pytest.mark.parametrize(('cls', 'impedance_helper', 'wake_helper', 'phase'), [
-    pytest.param(LongitudinalResonator, get_longitudinal_impedance_from_resonators, get_longitudinal_wake_from_resonators, 1, id='longitudinal'),
+    pytest.param(
+        LongitudinalResonator, get_longitudinal_impedance_from_resonators, get_longitudinal_wake_from_resonators, 1,
+        id='longitudinal'
+    ),
     # transverse convention: Z(w) = j * int W(t) exp(-j w t) dt
-    pytest.param(TransverseResonator, get_transverse_impedance_from_resonators, get_transverse_wake_from_resonators, 1j, id='transverse'),
+    pytest.param(
+        TransverseResonator, get_transverse_impedance_from_resonators, get_transverse_wake_from_resonators, 1j,
+        id='transverse'
+    ),
 ])
 def test_resonator_sum_wake_and_impedance_are_fourier_pair(cls, impedance_helper, wake_helper, phase):
     resonators = resonators_of(cls)
@@ -685,8 +703,16 @@ def _iddefix_transverse_impedance(f, Rs, Q, fr):
 
 
 @pytest.mark.parametrize(('plane', 'impedance_helper', 'wake_helper', 'iddefix_impedance'), [
-    ('longitudinal', get_longitudinal_impedance_from_resonators, get_longitudinal_wake_from_resonators, _iddefix_longitudinal_impedance),
-    ('transverse', get_transverse_impedance_from_resonators, get_transverse_wake_from_resonators, _iddefix_transverse_impedance),
+    (
+        'longitudinal',
+        get_longitudinal_impedance_from_resonators, get_longitudinal_wake_from_resonators,
+        _iddefix_longitudinal_impedance
+    ),
+    (
+        'transverse',
+        get_transverse_impedance_from_resonators, get_transverse_wake_from_resonators,
+        _iddefix_transverse_impedance
+    ),
 ])
 def test_resonator_sum_of_iddefix_resonators(plane, impedance_helper, wake_helper, iddefix_impedance):
     resonators = get_resonators_from_iddefix(IDDEFIX_FILES[plane], plane)

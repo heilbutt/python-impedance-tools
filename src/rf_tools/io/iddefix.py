@@ -51,14 +51,20 @@ def _get_resonator_parameters_from_iddefix(
                 unit = match.group(1).strip() if match else None
                 if unit in _SHUNT_IMPEDANCE_UNITS.values() and unit != _SHUNT_IMPEDANCE_UNITS[plane]:
                     file_plane = next(k for k, v in _SHUNT_IMPEDANCE_UNITS.items() if v == unit)
-                    raise IddefixParseError(f'Requested {plane} resonators, but `{filename}` appears to hold {file_plane} resonators (shunt impedance in {unit})')
+                    raise IddefixParseError(
+                        f'Requested {plane} resonators, but `{filename}` appears to hold {file_plane} resonators '
+                        f'(shunt impedance in {unit})'
+                    )
                 continue
 
             # data row, e.g. `1 | Rs | Q | fr`
             if not (len(cells) == 4 and cells[0].isdigit()):
                 raise IddefixParseError(f'Could not parse line {line_number} of `{filename}`: `{line.rstrip()}`')
             if int(cells[0]) != len(rows) + 1:
-                raise IddefixParseError(f'Expected resonator {len(rows) + 1} in line {line_number} of `{filename}`, but got resonator {cells[0]}')
+                raise IddefixParseError(
+                    f'Expected resonator {len(rows) + 1} in line {line_number} of `{filename}`, '
+                    f'but got resonator {cells[0]}'
+                )
 
             values: list[float] = []
             for cell in cells[1:]:

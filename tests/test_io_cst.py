@@ -75,7 +75,7 @@ def test_multipliers(tmp_path, x_multiplier, y_multiplier, x_factor, y_factor):
     np.testing.assert_allclose(y, y_factor * np.array([1.0, -2.0, 0.25]))
 
 
-@pytest.mark.parametrize('kwargs', [dict(x_multiplier='X'), dict(y_multiplier='kHz')])
+@pytest.mark.parametrize('kwargs', [{'x_multiplier': 'X'}, {'y_multiplier': 'kHz'}])
 def test_unknown_multiplier(tmp_path, kwargs):
     path = write(tmp_path, block(REAL_HEADER, WAKE_ROWS))
     with pytest.raises(CstAsciiUnitParseError):
@@ -95,10 +95,10 @@ def sweep_file(tmp_path) -> Path:
 
 
 @pytest.mark.parametrize('parameter_filter, expected', [
-    (dict(length=10, radius=2.5), 1),
-    (dict(length=10, radius=5), 2),
-    (dict(length=20), 3),
-    (dict(radius=2.5), 1),
+    ({'length': 10, 'radius': 2.5}, 1),
+    ({'length': 10, 'radius': 5}, 2),
+    ({'length': 20}, 3),
+    ({'radius': 2.5}, 1),
 ])
 def test_parameter_filter_selects_block(sweep_file, parameter_filter, expected):
     _, y = get_quantity_from_cst_ascii(sweep_file, is_complex=False, parameter_filter=parameter_filter)
@@ -107,8 +107,8 @@ def test_parameter_filter_selects_block(sweep_file, parameter_filter, expected):
 
 @pytest.mark.parametrize('parameter_filter', [
     {},
-    dict(length=10),
-    dict(radius=5),
+    {'length': 10},
+    {'radius': 5},
 ], ids=['no-filter', 'ambiguous-length', 'ambiguous-radius'])
 def test_parameter_filter_ambiguous(sweep_file, parameter_filter):
     with pytest.raises(CstAsciiParseError):
@@ -116,8 +116,8 @@ def test_parameter_filter_ambiguous(sweep_file, parameter_filter):
 
 
 @pytest.mark.parametrize('parameter_filter', [
-    dict(length=30),
-    dict(width=1),
+    {'length': 30},
+    {'width': 1},
 ], ids=['no-matching-value', 'unknown-parameter'])
 def test_parameter_filter_no_match(sweep_file, parameter_filter):
     with pytest.raises(CstAsciiParseError):
@@ -130,7 +130,7 @@ def test_parameter_filter_negative_values(tmp_path):
         block(REAL_HEADER, [[0, 1], [1, 1]], parameters='offset=-1.5'),
         block(REAL_HEADER, [[0, 2], [1, 2]], parameters='offset=1.5'),
     )
-    _, y = get_quantity_from_cst_ascii(path, is_complex=False, parameter_filter=dict(offset=-1.5))
+    _, y = get_quantity_from_cst_ascii(path, is_complex=False, parameter_filter={'offset': -1.5})
     np.testing.assert_array_equal(y, [1, 1])
 
 
@@ -155,7 +155,7 @@ def test_parameter_filter_number_formats(tmp_path, written, value):
         block(REAL_HEADER, [[0, 1], [1, 1]], parameters='sigma=999'),
         block(REAL_HEADER, [[0, 2], [1, 2]], parameters=f'sigma={written}'),
     )
-    _, y = get_quantity_from_cst_ascii(path, is_complex=False, parameter_filter=dict(sigma=value))
+    _, y = get_quantity_from_cst_ascii(path, is_complex=False, parameter_filter={'sigma': value})
     np.testing.assert_array_equal(y, [2, 2])
 
 

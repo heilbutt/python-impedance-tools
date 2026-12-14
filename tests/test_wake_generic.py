@@ -212,7 +212,7 @@ def decaying_wake() -> tuple[np.ndarray, np.ndarray]:
 
 def decaying_wake_loss_factor(sigma: float) -> float:
     # k = int_0^inf W(tau) g(tau) dtau, g: autocorrelation of the Gaussian bunch (variance 2 sigma^2)
-    return erfcx(DECAY_RATE * sigma) / 2
+    return erfcx(DECAY_RATE * sigma) / 2 # ty: ignore[no-matching-overload]
 
 
 @pytest.mark.parametrize('sigma', [STEP_SIGMA, 3 * STEP_SIGMA, 10 * STEP_SIGMA])

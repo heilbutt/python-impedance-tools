@@ -15,10 +15,10 @@ dependencies = [
 
 [dependency-groups]
 dev = [
-    "pyrefly>=1.4.0",
     "pytest>=9.1.1",
     "ruff>=0.17.3",
     "scipy-stubs>=1.18.1.1",
+    "ty>=1.4.0",
     "types-tqdm>=4.70.0.20260906",
 ]
 
@@ -30,11 +30,8 @@ build-backend = "uv_build"
 # any unexpected warning (e.g. `AccuracyWarning` from too coarse sampling) fails the test
 filterwarnings = ["error"]
 
-[tool.pyrefly]
-project-includes = [
-    "**/*.py*",
-    "**/*.ipynb",
-]
+[tool.ty.src]
+include = ["src", "tests"]
 
 [tool.ruff]
 line-length = 120

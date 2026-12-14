@@ -1,8 +1,10 @@
 import logging
 import warnings
 from abc import ABC, abstractmethod
+from collections.abc import Sequence
 from dataclasses import InitVar, dataclass, field
 from math import ceil, floor, gamma, pi, sqrt
+from typing import Literal
 
 import numpy as np
 from scipy.constants import c
@@ -10,13 +12,9 @@ from scipy.fft import irfft, next_fast_len, rfft
 from scipy.special import betainc, betaincinv, erfc, erfcinv, jv
 
 from .units import format_quantity
+from .utils import AccuracyWarning, Complex1dArray, Real1dArray, _get_uniform_step
 
 logger = logging.getLogger(__name__) # rf_tools.beams
-
-from collections.abc import Sequence
-from typing import Literal
-
-from .utils import AccuracyWarning, Complex1dArray, Real1dArray, _get_uniform_step
 
 __all__ = [
     'Beam',
@@ -26,7 +24,7 @@ __all__ = [
     'NegativeImpedanceHandling'
 ]
 
-NegativeImpedanceHandling: type = Literal['clip', 'abs', 'raise', 'ignore']
+type NegativeImpedanceHandling = Literal['clip', 'abs', 'raise', 'ignore']
 
 # thresholds for `AccuracyWarning`, relative to the bunch spectrum at DC and the bunch charge
 _MAX_FORM_FACTOR = 1e-3 # neglected bunch spectrum above Nyquist or highest impedance frequency
@@ -95,7 +93,7 @@ class Bunch(ABC):
 
         # symmetric time axis that contains t = 0 and covers the entire bunch
         num_half = ceil(self.get_half_width(_MAX_TRUNCATED_CHARGE_INTERNAL) / dt)
-        return dt * np.arange(-num_half, num_half + 1) # s
+        return dt * np.arange(-num_half, num_half + 1, dtype=float) # s
 
     def _check_sampling(
         self,
@@ -109,8 +107,10 @@ class Bunch(ABC):
         form_factor = self._get_form_factor_envelope(f_nyquist)
         if form_factor > _MAX_FORM_FACTOR:
             warnings.warn(
-                f'Time step {format_quantity(dt, "s")} is too coarse for {type(self).__name__} with sigma {format_quantity(self.sigma, "s")} ({self.sigma / dt:.2f} samples per sigma): '
-                f'bunch spectrum at Nyquist frequency {format_quantity(f_nyquist, "Hz")} is {form_factor:.1e} of DC and will be aliased. Reduce the time step (increase the maximum frequency)',
+                f'Time step {format_quantity(dt, "s")} is too coarse for {type(self).__name__} '
+                f'with sigma {format_quantity(self.sigma, "s")} ({self.sigma / dt:.2f} samples per sigma): '
+                f'bunch spectrum at Nyquist frequency {format_quantity(f_nyquist, "Hz")} is {form_factor:.1e} of DC '
+                'and will be aliased. Reduce the time step (increase the maximum frequency)',
                 AccuracyWarning, stacklevel=stacklevel
             )
 
@@ -119,7 +119,9 @@ class Bunch(ABC):
             truncated_fraction = self.get_truncated_charge_fraction(half_window)
             if truncated_fraction > _MAX_TRUNCATED_CHARGE:
                 warnings.warn(
-                    f'Time window +/- {format_quantity(half_window, "s")} ({half_window / self.sigma:.2f} sigma) truncates {truncated_fraction:.1e} of the charge of {type(self).__name__} with sigma {format_quantity(self.sigma, "s")}',
+                    f'Time window +/- {format_quantity(half_window, "s")} ({half_window / self.sigma:.2f} sigma) '
+                    f'truncates {truncated_fraction:.1e} of the charge of {type(self).__name__} '
+                    f'with sigma {format_quantity(self.sigma, "s")}',
                     AccuracyWarning, stacklevel=stacklevel
                 )
 
@@ -200,14 +202,14 @@ class GaussianBunch(Bunch):
         half_window: float # s
     ) -> float:
 
-        return float(erfc(half_window / (sqrt(2) * self.sigma)))
+        return float(erfc(half_window / (sqrt(2) * self.sigma))) # ty: ignore[no-matching-overload]
 
     def get_half_width(
         self,
         max_truncated_charge_fraction: float
     ) -> float:
 
-        return sqrt(2) * self.sigma * float(erfcinv(max_truncated_charge_fraction)) # s
+        return sqrt(2) * self.sigma * float(erfcinv(max_truncated_charge_fraction)) # s # ty: ignore[no-matching-overload]
 
 
 @dataclass(frozen=True)
@@ -257,7 +259,7 @@ class BinomialBunch(Bunch):
     ) -> float:
 
         u = min(1, 2 * half_window / self.full_length)
-        return float(1 - betainc(0.5, self.mu + 1, u**2))
+        return float(1 - betainc(0.5, self.mu + 1, u**2)) # ty: ignore[no-matching-overload]
 
     def get_half_width(
         self,
@@ -265,7 +267,7 @@ class BinomialBunch(Bunch):
     ) -> float:
 
         return self.full_length / 2 * sqrt(float(
-            betaincinv(0.5, self.mu + 1, 1 - max_truncated_charge_fraction)
+            betaincinv(0.5, self.mu + 1, 1 - max_truncated_charge_fraction) # ty: ignore[no-matching-overload]
         )) # s
 
     def _get_form_factor_envelope(
@@ -310,7 +312,7 @@ class Beam:
     @property
     def revolution_frequency(self) -> float:
         return c / self.circumference # Hz
-    
+
     @property
     def revolution_period(self) -> float:
         return self.circumference / c # s
@@ -322,15 +324,15 @@ class Beam:
     @property
     def bucket_length(self) -> float:
         return self.revolution_period / self.harmonic_number # s
-    
+
     @property
     def num_bunches(self) -> int:
         return sum(self.filling_scheme)
-    
+
     @property
     def charge(self) -> float:
         return self.bunch.charge * self.num_bunches # C
-    
+
     @property
     def average_current(self) -> float:
         return self.charge * self.revolution_frequency # A
@@ -341,7 +343,7 @@ class Beam:
         # with sampling such that the concatenated time-axis is equidistant
         dt = 1 / (2 * self.f_max)
         num_samples_per_bucket = ceil(self.bucket_length / dt)
-        
+
         # time axis for one bunch
         t_bunch = np.linspace(
             start=-self.bucket_length/2, stop=self.bucket_length/2,
@@ -354,7 +356,10 @@ class Beam:
 
         bunch_profile = self.bunch.get_profile(t_bunch) # A
 
-        logger.info(f'Generating beam profile: {self.harmonic_number} buckets ({self.num_bunches} filled), {num_samples_per_bucket} samples/bucket, {self.harmonic_number*num_samples_per_bucket} total samples')
+        logger.info(
+            f'Generating beam profile: {self.harmonic_number} buckets ({self.num_bunches} filled), '
+            f'{num_samples_per_bucket} samples/bucket, {self.harmonic_number*num_samples_per_bucket} total samples'
+        )
 
         # one row per bucket, filled buckets contain the bunch profile, empty ones zeros
         bucket_start_times = self.bucket_length * np.arange(self.harmonic_number) # s
@@ -375,7 +380,7 @@ class Beam:
     def get_spectrum(self) -> tuple[Real1dArray, Complex1dArray]:
 
         n = self._get_harmonic_numbers()
-        f = n * self.revolution_frequency # Hz
+        f = n * float(self.revolution_frequency) # Hz, float() pins the dtype for ty
 
         logger.info(f'Computing beam spectrum: {len(f)} revolution harmonics up to {format_quantity(f[-1], "Hz")}')
 
@@ -397,7 +402,7 @@ class Beam:
 
         # |spectrum|^2 for power calculations, avoids the complex spectrum to save memory
         n = self._get_harmonic_numbers()
-        f = n * self.revolution_frequency # Hz
+        f = n * float(self.revolution_frequency) # Hz, float() pins the dtype for ty
 
         filling_pattern_power = np.abs(np.fft.fft(np.asarray(self.filling_scheme, dtype=float)))**2
 
@@ -418,7 +423,10 @@ class Beam:
         t, profile = self.get_profile() # A
         dt = t[1] - t[0]
 
-        logger.info(f'Computing numeric beam spectrum: {len(profile)} samples, frequency resolution {format_quantity(self.revolution_frequency, "Hz")}')
+        logger.info(
+            f'Computing numeric beam spectrum: {len(profile)} samples, '
+            f'frequency resolution {format_quantity(self.revolution_frequency, "Hz")}'
+        )
 
         spectrum = dt * np.fft.rfft(profile) # C
         f = np.fft.rfftfreq(len(profile), dt) # Hz
@@ -442,7 +450,9 @@ class Beam:
         max_df = float(np.max(np.diff(f)))
         if (max_df > self.revolution_frequency):
             warnings.warn(
-                f'Impedance frequency resolution {format_quantity(max_df, "Hz")} is coarser than revolution frequency {format_quantity(self.revolution_frequency, "Hz")}, narrow-band features may be missed',
+                f'Impedance frequency resolution {format_quantity(max_df, "Hz")} is coarser than '
+                f'revolution frequency {format_quantity(self.revolution_frequency, "Hz")}, '
+                'narrow-band features may be missed',
                 AccuracyWarning, stacklevel=3
             )
 
@@ -453,7 +463,9 @@ class Beam:
         if form_factor > _MAX_FORM_FACTOR:
             limited_by = 'maximum frequency of the beam' if f_beam[-1] < f[-1] else 'highest impedance frequency'
             warnings.warn(
-                f'Power loss only summed up to {format_quantity(f_upper, "Hz")} ({limited_by}), where the bunch spectrum is still {form_factor:.1e} of DC. Power loss at higher frequencies is neglected',
+                f'Power loss only summed up to {format_quantity(f_upper, "Hz")} ({limited_by}), '
+                f'where the bunch spectrum is still {form_factor:.1e} of DC. '
+                'Power loss at higher frequencies is neglected',
                 AccuracyWarning, stacklevel=3
             )
 
@@ -471,7 +483,10 @@ class Beam:
         elif on_negative_impedance == 'raise':
             num_negative = int(np.sum(real_z_at_f_beam < 0))
             if num_negative > 0:
-                raise ValueError(f'Real part of impedance is negative at {num_negative} ({100*num_negative/len(real_z_at_f_beam):.1f} %) of the beam spectral lines')
+                raise ValueError(
+                    f'Real part of impedance is negative at {num_negative} '
+                    f'({100*num_negative/len(real_z_at_f_beam):.1f} %) of the beam spectral lines'
+                )
         elif on_negative_impedance == 'ignore':
             pass
         else:
@@ -542,7 +557,10 @@ class Beam:
         shift_steps = np.arange(-max_step, max_step + 1)
         num_harmonics = len(squared_beam_spectrum)
 
-        logger.info(f'Calculating shifted power losses for frequency shifts +/- {format_quantity(max_shift, "Hz")} in steps of {format_quantity(df_beam, "Hz")} ({len(shift_steps)} steps)')
+        logger.info(
+            f'Calculating shifted power losses for frequency shifts +/- {format_quantity(max_shift, "Hz")} '
+            f'in steps of {format_quantity(df_beam, "Hz")} ({len(shift_steps)} steps)'
+        )
 
         # impedance shifted by s harmonics is Z[n - s] at harmonic n, zero outside of the array, so the
         # power loss is a cross-correlation: sum_n S[n] Z[n - s], computed for all shifts at once via FFT.
@@ -565,11 +583,17 @@ class Beam:
         ) # Hz^2 * C^2 * Ohm = W
 
         logger.info('Power loss calculation results:')
-        logger.info(f'  max:    {format_quantity(max(power_loss), "W"):>12} at shift {format_quantity(shift_steps[np.argmax(power_loss)] * df_beam, "Hz"):>12}')
-        logger.info(f'  min:    {format_quantity(min(power_loss), "W"):>12} at shift {format_quantity(shift_steps[np.argmin(power_loss)] * df_beam, "Hz"):>12}')
+        logger.info(
+            f'  max:    {format_quantity(max(power_loss), "W"):>12} '
+            f'at shift {format_quantity(shift_steps[np.argmax(power_loss)] * df_beam, "Hz"):>12}'
+        )
+        logger.info(
+            f'  min:    {format_quantity(min(power_loss), "W"):>12} '
+            f'at shift {format_quantity(shift_steps[np.argmin(power_loss)] * df_beam, "Hz"):>12}'
+        )
         logger.info(f'  mean:   {format_quantity(float(np.mean(power_loss)), "W"):>12}')
         logger.info(f'  median: {format_quantity(float(np.median(power_loss)), "W"):>12}')
-        
+
         return (
             df_beam * shift_steps, # Hz
             power_loss # W

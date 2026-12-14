@@ -1,8 +1,6 @@
 import pytest
 
-from rf_tools.units import (
-    FREQUENCY_UNITS, LENGTH_UNITS, PREFIXES, TIME_UNITS, format_quantity
-)
+from rf_tools.units import FREQUENCY_UNITS, LENGTH_UNITS, PREFIXES, TIME_UNITS, format_quantity
 
 
 @pytest.mark.parametrize('units, suffix', [

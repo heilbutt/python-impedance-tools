@@ -74,7 +74,7 @@ def get_wake_from_impedance(
     # inverse of `get_impedance_from_wake`, which uses an even number of time samples
     num_samples = 2 * ceil((len(f) - 1) * oversampling)
     dt = 1 / (num_samples * df) # s
-    t = t_start + dt * np.arange(num_samples) # s
+    t = t_start + dt * np.arange(num_samples, dtype=float) # s
 
     # convention: positive wake is decelerating <-> positive impedance
     # undo start time correction of `get_impedance_from_wake`
@@ -108,7 +108,10 @@ def convolve_wake(
     t_bunch = bunch._get_internal_time_array(dt=dt)
     bunch_profile = bunch.get_profile(t_bunch)
 
-    logger.info(f'Convolving wake: input sigma = {wake_sigma*1e9:.2f} ns ({wake_sigma*c*1e3:.2f} mm), output sigma = {target_sigma*1e9:.2f} ns ({target_sigma*c*1e3:.2f} mm)')
+    logger.info(
+        f'Convolving wake: input sigma = {wake_sigma*1e9:.2f} ns ({wake_sigma*c*1e3:.2f} mm), '
+        f'output sigma = {target_sigma*1e9:.2f} ns ({target_sigma*c*1e3:.2f} mm)'
+    )
 
     w_convolved = fftconvolve(w, bunch_profile, mode='full') * dt
     t_convolved = t[0] + t_bunch[0] + np.arange(len(w_convolved)) * dt

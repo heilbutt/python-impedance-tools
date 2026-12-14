@@ -1,19 +1,17 @@
 import logging
 import re
+from collections.abc import Iterable
 from dataclasses import dataclass
 from itertools import islice
 from pathlib import Path
+from typing import Literal, overload
 
 import numpy as np
 
 from ..units import PREFIXES
+from ..utils import Complex1dArray, Real1dArray
 
 logger = logging.getLogger(__name__) # rf_tools.io.cst
-
-from collections.abc import Iterable
-from typing import Literal, overload
-
-from ..utils import Complex1dArray, Real1dArray
 
 __all__ = [
     'CstAsciiParseError',
@@ -68,7 +66,7 @@ class _BlockMetadata:
 def _get_block_metadata_from_cst_ascii(
     filename: Path | str,
 ) -> list[_BlockMetadata]:
-    
+
     blocks: list[_BlockMetadata] = []
     current_header_lines: list[str] = []
     current_block_start: int | None = None
@@ -115,7 +113,7 @@ def _get_block_metadata_from_cst_ascii(
 def _get_complex_quantity_from_cst_ascii_lines(
     lines: Iterable[str],
 ) -> tuple[Real1dArray, Complex1dArray]:
-    
+
     raw = np.loadtxt(lines, comments='#', ndmin=2) # ndmin=2 keeps a single data row 2D
 
     for line in lines:
@@ -128,7 +126,7 @@ def _get_complex_quantity_from_cst_ascii_lines(
                 raw[:,0],
                 raw[:,1] + 1j * raw[:,2]
             )
-    
+
         # Try format Magnitude-phase
         if re.search(r'(\[Mag).*(\[Pha)', line):
             return (
@@ -137,7 +135,7 @@ def _get_complex_quantity_from_cst_ascii_lines(
             )
 
     raise CstAsciiParseError('Could not determine complex format. Is this a complex-valued export from CST?')
-    
+
 
 def _get_real_quantity_from_cst_ascii_lines(
     lines: Iterable[str],
@@ -148,7 +146,7 @@ def _get_real_quantity_from_cst_ascii_lines(
         raw[:,0],
         raw[:,1]
     )
-    
+
 
 @overload
 def get_quantity_from_cst_ascii(
@@ -159,7 +157,7 @@ def get_quantity_from_cst_ascii(
     y_multiplier: float | str = ...,
 ) -> tuple[Real1dArray, Complex1dArray]:
     ...
-    
+
 @overload
 def get_quantity_from_cst_ascii(
     filename: Path | str,
@@ -190,13 +188,13 @@ def get_quantity_from_cst_ascii(
     if not parameter_filter:
         # if user specifies no parameter filter, there must be exactly one block
         if not len(blocks) == 1:
-            raise CstAsciiParseError(f'No parameter filter specified, but {len(blocks)} blocks found in `{filename}`') 
+            raise CstAsciiParseError(f'No parameter filter specified, but {len(blocks)} blocks found in `{filename}`')
         matching_block = blocks[0]
     else:
         # if user specified parameter filter, there must be exactly one matching block
         # regular expression to find parameter-value pairs
         pattern = re.compile(r'(\w+)\s*=\s*([-+]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][-+]?\d+)?)')
-        
+
         matching_blocks: list[_BlockMetadata] = []
         for block in blocks:
             for header_line in block.header_lines:
@@ -212,7 +210,9 @@ def get_quantity_from_cst_ascii(
                     continue
 
         if len(matching_blocks) > 1:
-            raise CstAsciiParseError(f'Parameter filter `{parameter_filter}` is ambiguous, multiple matching blocks found in `{filename}`')
+            raise CstAsciiParseError(
+                f'Parameter filter `{parameter_filter}` is ambiguous, multiple matching blocks found in `{filename}`'
+            )
         if len(matching_blocks) < 1:
              raise CstAsciiParseError(f'Parameter filter `{parameter_filter}` delivered no matches in `{filename}`')
         matching_block = matching_blocks[0]
@@ -221,11 +221,11 @@ def get_quantity_from_cst_ascii(
     with open(filename, 'r') as fp:
         # for itertools.islice, `None` means full range
         block_lines = list(islice(fp, matching_block.start_index, matching_block.stop_index))
-    
+
     logger.debug(f'Found quantity, block has {len(block_lines)} lines including headers')
     logger.debug(f'  First line: `{block_lines[0][:50]} ...`')
     logger.debug(f'  Last line:  `{block_lines[-1][:50]} ...`')
-    
+
     if is_complex:
         x, y = _get_complex_quantity_from_cst_ascii_lines(block_lines)
     else:
@@ -241,7 +241,7 @@ def get_quantity_from_cst_ascii(
             y_multiplier = PREFIXES[y_multiplier]
         except KeyError:
             raise CstAsciiUnitParseError(f'Unknown y-axis multiplier `{y_multiplier}`')
-        
+
     return (
         x * x_multiplier,
         y * y_multiplier

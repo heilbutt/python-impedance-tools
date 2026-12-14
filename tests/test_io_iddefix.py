@@ -107,7 +107,8 @@ def test_iddefix_header_variants(tmp_path, header, separator):
 @pytest.mark.parametrize('plane', ['longitudinal', 'transverse'])
 def test_iddefix_crlf_line_endings(tmp_path, plane):
     path = tmp_path / 'resonators.txt'
-    text = LONGITUDINAL_FILE.read_text(encoding='utf-8').replace('Rs [Ohm]', f'Rs [{"Ohm" if plane == "longitudinal" else "Ohm/m"}]')
+    unit = 'Ohm' if plane == 'longitudinal' else 'Ohm/m'
+    text = LONGITUDINAL_FILE.read_text(encoding='utf-8').replace('Rs [Ohm]', f'Rs [{unit}]')
     path.write_bytes(text.replace('\n', '\r\n').encode('utf-8'))
     resonators = get_resonators_from_iddefix(path, plane)
     assert [(r.R, r.Q, r.f_r) for r in resonators] == PARAMETERS
@@ -144,7 +145,7 @@ def test_iddefix_parse_error_names_resonator(tmp_path):
 
 def test_iddefix_rejects_unknown_plane():
     with pytest.raises(ValueError):
-        get_resonators_from_iddefix(LONGITUDINAL_FILE, 'vertical') # type: ignore[call-overload]
+        get_resonators_from_iddefix(LONGITUDINAL_FILE, 'vertical') # ty: ignore[no-matching-overload]
 
 
 def _iddefix_longitudinal_impedance(f, Rs, Q, fr):

@@ -28,12 +28,12 @@ BUNCHES = [
 
 
 def make_beam(**kwargs: Any) -> Beam:
-    parameters: dict[str, Any] = dict(
-        circumference=CIRCUMFERENCE,
-        f_max=MAX_FREQUENCY,
-        filling_scheme=FILLING_SCHEME,
-        bunch=GAUSSIAN_BUNCH,
-    )
+    parameters: dict[str, Any] = {
+        'circumference': CIRCUMFERENCE,
+        'f_max': MAX_FREQUENCY,
+        'filling_scheme': FILLING_SCHEME,
+        'bunch': GAUSSIAN_BUNCH,
+    }
     parameters.update(kwargs)
     return Beam(**parameters)
 
@@ -42,12 +42,12 @@ def make_beam(**kwargs: Any) -> Beam:
 
 def test_bunch_is_abstract():
     with pytest.raises(TypeError):
-        Bunch(BUNCH_CHARGE, SIGMA) # type: ignore[abstract]
+        Bunch(BUNCH_CHARGE, SIGMA) # ty: ignore[abstract-class-instantiation]
 
 
 def test_bunch_is_immutable():
     with pytest.raises(FrozenInstanceError):
-        GAUSSIAN_BUNCH.sigma = 1.0 # type: ignore[misc]
+        GAUSSIAN_BUNCH.sigma = 1.0 # ty: ignore[invalid-assignment]
 
 
 def test_bunch_equality():
@@ -199,7 +199,7 @@ def test_beam_derived_quantities():
 def test_beam_is_immutable():
     beam = make_beam()
     with pytest.raises(FrozenInstanceError):
-        beam.f_max = 1e9 # type: ignore[misc]
+        beam.f_max = 1e9 # ty: ignore[invalid-assignment]
     assert isinstance(beam.filling_scheme, tuple)
 
 
@@ -224,9 +224,9 @@ def test_beam_filling_scheme_validation_passes():
 
 
 @pytest.mark.parametrize('kwargs', [
-    dict(filling_scheme=[False] * 10),
-    dict(harmonic_number_validation=11),
-    dict(num_bunches_validation=4),
+    {'filling_scheme': [False] * 10},
+    {'harmonic_number_validation': 11},
+    {'num_bunches_validation': 4},
 ], ids=['empty', 'harmonic-number', 'num-bunches'])
 def test_beam_filling_scheme_validation_fails(kwargs):
     with pytest.raises(ValueError):
@@ -413,7 +413,7 @@ def test_power_loss_unknown_negative_handling():
     beam = make_beam()
     with pytest.raises(ValueError):
         beam.get_power_loss(
-            *broadband_impedance(beam, 100.0), on_negative_impedance='nope' # type: ignore[arg-type]
+            *broadband_impedance(beam, 100.0), on_negative_impedance='nope' # ty: ignore[invalid-argument-type]
         )
 
 

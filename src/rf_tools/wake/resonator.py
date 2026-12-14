@@ -64,7 +64,10 @@ class _Resonator:
 
     def _check_not_overdamped(self, name: str) -> None:
         if self.Q < 0.5:
-            raise ValueError(f'`{name}` is imaginary for an overdamped (Q < 0.5) resonator, which has no oscillation frequency, but got Q = {self.Q}')
+            raise ValueError(
+                f'`{name}` is imaginary for an overdamped (Q < 0.5) resonator, '
+                f'which has no oscillation frequency, but got Q = {self.Q}'
+            )
 
     @staticmethod
     def _check_wake_length(wake_length: float) -> None:
@@ -116,7 +119,8 @@ class LongitudinalResonator(_Resonator):
         omega_sigma = self.omega_r * sigma * max(1, 1 / self.Q)
         if omega_sigma > _MAX_OMEGA_SIGMA_SHORT_BUNCH:
             warnings.warn(
-                f'Loss factor calculation valid for short bunches with omega_r * sigma * max(1, 1/Q) << 1, but got {omega_sigma:.2f}',
+                'Loss factor calculation valid for short bunches with omega_r * sigma * max(1, 1/Q) << 1, '
+                f'but got {omega_sigma:.2f}',
                 AccuracyWarning, stacklevel=2
             )
 
@@ -184,7 +188,8 @@ class TransverseResonator(_Resonator):
         if any(f < 0):
             raise NotImplementedError('Impedance calculation implemented for positive frequencies only')
 
-        if wake_length is not None: # finite wake length, partially decayed: exact transform of the wake truncated at `wake_length`
+        # finite wake length, partially decayed: exact transform of the wake truncated at `wake_length`
+        if wake_length is not None:
             omega = 2 * pi * f # rad/s
             self._check_wake_length(wake_length)
             c_T, s_T = self._get_damped_terms(np.array([wake_length]))
