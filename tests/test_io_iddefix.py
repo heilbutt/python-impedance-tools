@@ -35,7 +35,7 @@ def write(tmp_path: Path, *lines: str) -> Path:
 def test_iddefix_file(filename, plane):
     resonators = get_resonators_from_iddefix(filename, plane)
     assert len(resonators) == len(PARAMETERS)
-    for r, (Rs, Q, fr) in zip(resonators, PARAMETERS):
+    for r, (Rs, Q, fr) in zip(resonators, PARAMETERS, strict=True):
         assert type(r) is CLASSES[plane]
         # full precision round trip
         assert r.R == Rs

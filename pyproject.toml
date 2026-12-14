@@ -37,12 +37,27 @@ include = ["src", "tests"]
 line-length = 120
 
 [tool.ruff.lint]
-# on top of the ruff defaults: pycodestyle errors and warnings (incl. line length), numpy, quotes
-extend-select = ["E", "W", "NPY", "Q"]
+# explicit rule set, so that ruff upgrades do not silently change what is checked
+select = [
+    "E", "W", "F",  # pycodestyle, pyflakes
+    "I",            # import sorting
+    "B",            # bugbear: likely bugs
+    "C4",           # comprehensions
+    "UP",           # pyupgrade for py3.12+
+    "SIM",          # simplifications
+    "PERF",         # perflint
+    "NPY",          # numpy deprecations
+    "RUF",          # ruff-specific
+    "Q",            # quotes
+]
+ignore = [
+    "SIM300",  # yoda conditions: misreads physics notation (e.g. `r.R`, `Q`) as constants
+]
 
 [tool.ruff.lint.per-file-ignores]
-# the package attaches its logging handler before importing the submodules
-"__init__.py" = ["E402"]
+# the package attaches its logging handler before importing the submodules,
+# and re-exports each submodule's public names (declared in its `__all__`) via star imports
+"__init__.py" = ["E402", "F403"]
 
 [tool.ruff.lint.flake8-quotes]
 inline-quotes = "single"

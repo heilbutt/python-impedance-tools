@@ -35,7 +35,7 @@ def _get_resonator_parameters_from_iddefix(
     rows: list[tuple[float, float, float]] = []
 
     # IDDEFIX writes UTF-8 (uncertainties are separated by `±`)
-    with open(filename, 'r', encoding='utf-8') as fp:
+    with open(filename, encoding='utf-8') as fp:
         for line_number, line in enumerate(fp, start=1):
             # dropping empty cells also handles the outer pipes of markdown tables
             cells = [cell.strip() for cell in line.split('|')]

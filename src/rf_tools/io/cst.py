@@ -50,10 +50,7 @@ def _parameters_are_close(
     if ensure_same_key_set and a.keys() != b.keys():
             raise KeyError('`a` and `b` do not have identical sets of keys')
 
-    for k, v in a.items():
-        if not np.isclose(v, b[k], rtol=rel_tol, atol=abs_tol):
-            return False
-    return True
+    return all(np.isclose(v, b[k], rtol=rel_tol, atol=abs_tol) for k, v in a.items())
 
 
 @dataclass
@@ -72,7 +69,7 @@ def _get_block_metadata_from_cst_ascii(
     current_block_start: int | None = None
     have_seen_data_in_current_block: bool = False
 
-    with open(filename, 'r') as fp:
+    with open(filename) as fp:
         for line_number, line in enumerate(fp):
             if not line.startswith('#'):
                 # data line
@@ -218,7 +215,7 @@ def get_quantity_from_cst_ascii(
         matching_block = matching_blocks[0]
 
     # actually load content into memory and parse it
-    with open(filename, 'r') as fp:
+    with open(filename) as fp:
         # for itertools.islice, `None` means full range
         block_lines = list(islice(fp, matching_block.start_index, matching_block.stop_index))
 
@@ -235,12 +232,12 @@ def get_quantity_from_cst_ascii(
         try:
             x_multiplier = PREFIXES[x_multiplier]
         except KeyError:
-            raise CstAsciiUnitParseError(f'Unknown x-axis multiplier `{x_multiplier}`')
+            raise CstAsciiUnitParseError(f'Unknown x-axis multiplier `{x_multiplier}`') from None
     if isinstance(y_multiplier, str):
         try:
             y_multiplier = PREFIXES[y_multiplier]
         except KeyError:
-            raise CstAsciiUnitParseError(f'Unknown y-axis multiplier `{y_multiplier}`')
+            raise CstAsciiUnitParseError(f'Unknown y-axis multiplier `{y_multiplier}`') from None
 
     return (
         x * x_multiplier,

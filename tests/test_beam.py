@@ -269,7 +269,7 @@ def test_beam_profile(bunch):
 
     # bunches sit at the centre of filled buckets, empty buckets carry no current
     per_bucket = current.reshape(beam.harmonic_number, -1)
-    for bucket, is_filled in zip(per_bucket, FILLING_SCHEME):
+    for bucket, is_filled in zip(per_bucket, FILLING_SCHEME, strict=True):
         if is_filled:
             assert np.argmax(bucket) == len(bucket) // 2
         else:
@@ -451,7 +451,7 @@ def test_shifted_power_loss_matches_brute_force():
     )
 
     squared_current = F_REV**2 * np.abs(beam_spectrum)**2
-    for shift, power in zip(np.round(shifts / F_REV).astype(int), powers):
+    for shift, power in zip(np.round(shifts / F_REV).astype(int), powers, strict=True):
         shifted = np.zeros(num_harmonics)
         for n in range(num_harmonics):
             if 0 <= n - shift < num_harmonics:
